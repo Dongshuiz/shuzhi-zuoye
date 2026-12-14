@@ -1,0 +1,44 @@
+{
+  "title": "短片《归途》",
+  "start_date": "2026-11-25",
+  "days": 6,
+  "city": "杭州",
+  "lat": 30.2741,
+  "lon": 120.1551,
+  "scenes": [
+    {
+      "id": "1",
+      "title": "巷口·黄昏送别",
+      "location": "L1",
+      "time_of_day": "day",
+      "notes": "老巷实景，只能白天拍，18:00 后路灯太杂"
+    },
+    {
+      "id": "2",
+      "title": "出租屋·夜谈",
+      "location": "L2",
+      "time_of_day": "night",
+      "notes": "夜戏，窗外要黑，19:00 后开拍"
+    },
+    {
+      "id": "3",
+      "title": "天台·清晨",
+      "location": "L3",
+      "time_of_day": "day",
+      "notes": "只有周六上午能上天台，受天气影响大"
+    }
+  ],
+  "shots": [
+    {"id": "1-1", "scene": "1", "desc": "林拖着行李箱走进老巷，回望巷口", "size": "全景", "technique": "固定", "movement": "轻微推", "duration_min": 40, "location": "L1", "cast": ["C1"], "props": ["P2"], "equipment": [], "daylight": "day", "setup": "A", "priority": 1},
+    {"id": "1-2", "scene": "1", "desc": "林在巷中停步，看手机里旧照片", "size": "中景", "technique": "手持", "movement": "跟拍", "duration_min": 30, "location": "L1", "cast": ["C1"], "props": [], "equipment": ["E3"], "daylight": "day", "setup": "A", "priority": 1},
+    {"id": "1-3", "scene": "1", "desc": "旧相机特写，镜头里是空巷", "size": "特写", "technique": "滑轨", "movement": "横移", "duration_min": 35, "location": "L1", "cast": ["C1"], "props": ["P1"], "equipment": ["E1"], "daylight": "day", "setup": "B", "priority": 0},
+    {"id": "2-1", "scene": "2", "desc": "两人对坐，灯下沉默", "size": "全景", "technique": "固定", "movement": "", "duration_min": 45, "location": "L2", "cast": ["C1", "C2"], "props": [], "equipment": [], "daylight": "night", "setup": "A", "priority": 1},
+    {"id": "2-2", "scene": "2", "desc": "周低头擦杯子，手在抖", "size": "中景", "technique": "手持", "movement": "缓推", "duration_min": 30, "location": "L2", "cast": ["C1", "C2"], "props": [], "equipment": ["E3"], "daylight": "night", "setup": "A", "priority": 1},
+    {"id": "2-3", "scene": "2", "desc": "周的脸部特写，眼眶发红", "size": "特写", "technique": "固定", "movement": "", "duration_min": 25, "location": "L2", "cast": ["C2"], "props": [], "equipment": [], "daylight": "night", "setup": "B", "priority": 0},
+    {"id": "2-4", "scene": "2", "desc": "婚戒放在桌上，被推回给林", "size": "近景", "technique": "固定", "movement": "", "duration_min": 20, "location": "L2", "cast": ["C1", "C2"], "props": ["P3"], "equipment": [], "daylight": "night", "setup": "B", "priority": 1},
+    {"id": "3-1", "scene": "3", "desc": "天台远景，城市在晨雾里", "size": "远景", "technique": "固定", "movement": "", "duration_min": 30, "location": "L3", "cast": ["C1"], "props": [], "equipment": [], "daylight": "day", "setup": "A", "priority": 1},
+    {"id": "3-2", "scene": "3", "desc": "林背对镜头抽烟，周从背后走来", "size": "中景", "technique": "稳定器", "movement": "环绕", "duration_min": 35, "location": "L3", "cast": ["C1", "C2"], "props": [], "equipment": ["E3"], "daylight": "day", "setup": "B", "priority": 1},
+    {"id": "3-3", "scene": "3", "desc": "行李箱拉链合上，画面留白", "size": "特写", "technique": "固定", "movement": "", "duration_min": 20, "location": "L3", "cast": ["C2"], "props": ["P2"], "equipment": [], "daylight": "day", "setup": "B", "priority": 0},
+    {"id": "3-4", "scene": "3", "desc": "两人并肩看城市，阳光起", "size": "全景", "technique": "固定", "movement": "升格", "duration_min": 30, "location": "L3", "cast": ["C1", "C2"], "props": [], "equipment": [], "daylight": "day", "setup": "C", "priority": 0}
+  ]
+}

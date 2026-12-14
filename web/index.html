@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShotCall · 拍摄排程工作台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="mark">◧</span>
+    <div class="brand-text">
+      <h1>ShotCall</h1>
+      <p>拍摄排程工作台</p>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="tools">
+    <label class="sel">
+      <span>排程策略</span>
+      <select id="strategy">
+        <option value="csp">约束搜索</option>
+        <option value="script">按场次硬排</option>
+      </select>
+    </label>
+    <button id="replan" class="btn">重新排程</button>
+    <button id="importBtn" class="btn">导入</button>
+    <button id="agentToggle" class="btn ghost">智能体</button>
+    <button id="export" class="btn primary">导出通告表</button>
+  </div>
+</header>
+
+<dialog id="importDialog" class="modal import-modal">
+  <div class="import-head">
+    <h3>导入分镜表 / 档期表</h3>
+    <p class="hint">Excel 里要有表头：场次、镜号、景别、拍摄手法、画面内容、场地、演员、道具、器材（有哪列认哪列）。</p>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab active" data-kind="shots">分镜表</button>
+    <button type="button" class="tab" data-kind="resources">档期表</button>
+  </div>
+
+  <label id="dropZone" class="drop">
+    <input id="fileInput" type="file" accept=".xlsx,.xlsm,.docx,.txt,.csv,.tsv,.md" hidden>
+    <strong>点这里选文件</strong>
+    <span>Excel / Word / txt，也可以直接把文件拖进来</span>
+  </label>
+
+  <div id="importPreview" class="preview" hidden></div>
+
+  <div class="modal-actions">
+    <a href="/api/template" class="btn" download>下载模板</a>
+    <button type="button" id="importCancel" class="btn">关闭</button>
+    <button type="button" id="importApply" class="btn primary" disabled>确认导入</button>
+  </div>
+</dialog>
+
+<aside id="agentPanel" class="agent" hidden>
+  <header class="agent-head">
+    <div>
+      <h3>智能体</h3>
+      <p id="agentMode" class="agent-mode">演示模式 · 未接模型</p>
+    </div>
+    <div class="agent-head-actions">
+      <button id="agentSettingsBtn" class="icon-btn" title="设置">⚙</button>
+      <button id="agentClose" class="icon-btn" title="关闭">×</button>
+    </div>
+  </header>
+
+  <div id="agentLog" class="agent-log">
+    <div class="msg bot">
+      <p>直接说你要干什么，例如：</p>
+      <p class="hint">“28 号下雨了怎么办” · “26 号推迟两小时” · “把整部片排一下”</p>
+    </div>
+  </div>
+
+  <form id="agentForm" class="agent-input">
+    <textarea id="agentText" rows="2" placeholder="28 号下雨了怎么办"></textarea>
+    <button class="btn primary" type="submit">发送</button>
+  </form>
+</aside>
+
+<dialog id="agentSettings" class="modal">
+  <form method="dialog">
+    <h3>智能体设置</h3>
+    <label class="field"><span>模式</span>
+      <select id="cfgMode">
+        <option value="demo">演示（无需 key）</option>
+        <option value="model">模型（需 API key）</option>
+      </select>
+    </label>
+    <label class="field"><span>接口地址</span><input id="cfgBase" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="field"><span>模型名</span><input id="cfgModel" placeholder="deepseek-chat"></label>
+    <label class="field"><span>API Key</span><input id="cfgKey" type="password" placeholder="留空表示不修改"></label>
+    <p class="hint">key 只保存在本机 config.json，不会上传。任何 OpenAI 兼容接口都能接（DeepSeek / 通义 / Kimi / 本地 vLLM）。</p>
+    <div class="modal-actions">
+      <button value="cancel" class="btn">取消</button>
+      <button value="ok" class="btn primary">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<main>
+  <aside class="side">
+    <section class="panel">
+      <h2>资源档期</h2>
+      <div id="resources"></div>
+    </section>
+    <section class="panel">
+      <h2>拍摄规则</h2>
+      <div id="prefs" class="prefs"></div>
+    </section>
+    <section class="panel legend">
+      <h2>图例</h2>
+      <p><span class="dot day"></span>白天 07:30–17:30</p>
+      <p><span class="dot night"></span>夜戏 18:00–21:30</p>
+      <p><span class="dot rain"></span>降水概率 ≥60%，外景有风险</p>
+    </section>
+  </aside>
+
+  <section class="board">
+    <div id="alert" class="alert" hidden></div>
+    <div id="objective" class="objective"></div>
+    <div id="days" class="days"></div>
+    <div id="empty" class="empty" hidden>这段时间没有任何可排的镜头。</div>
+  </section>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+
+<dialog id="delayDialog" class="modal">
+  <form method="dialog">
+    <h3>推迟开拍</h3>
+    <p id="delayDate"></p>
+    <label class="field">
+      <span>推迟分钟数</span>
+      <input id="delayMinutes" type="number" value="120" min="15" step="15">
+    </label>
+    <div class="modal-actions">
+      <button value="cancel" class="btn">取消</button>
+      <button value="ok" class="btn primary">确定</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

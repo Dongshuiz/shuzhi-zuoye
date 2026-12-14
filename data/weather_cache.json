@@ -1,0 +1,9 @@
+{
+  "2026-11-25": {"code": 0, "rain_prob": 10, "temp_max": 17.0},
+  "2026-11-26": {"code": 2, "rain_prob": 20, "temp_max": 16.0},
+  "2026-11-27": {"code": 61, "rain_prob": 70, "temp_max": 14.0},
+  "2026-11-28": {"code": 63, "rain_prob": 85, "temp_max": 12.0},
+  "2026-11-29": {"code": 3, "rain_prob": 30, "temp_max": 13.0},
+  "2026-11-30": {"code": 1, "rain_prob": 5, "temp_max": 15.0},
+  "2026-12-01": {"code": 0, "rain_prob": 0, "temp_max": 16.0}
+}

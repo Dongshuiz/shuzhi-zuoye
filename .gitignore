@@ -1,0 +1,25 @@
+# 运行产物（不进仓库）
+out/
+dist/
+build/work/
+build/tools/
+_MEI*/
+browser-data/
+*.log
+*.pyc
+__pycache__/
+.pytest_cache/
+
+# 本机配置与密钥（绝对不要提交）
+config.json
+*.env
+.env
+
+# 备份与项目库
+*.bak
+projects/
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
