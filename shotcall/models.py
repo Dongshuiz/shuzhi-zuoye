@@ -72,28 +72,49 @@ class Resource:
     kind: str  # location | cast | prop | equipment
     name: str
     windows: list[Window] = field(default_factory=list)
+    blackouts: list[Window] = field(default_factory=list)
     commute_min: int = 0       # 仅场地有意义：转场耗时
     daily_max_min: int = 0     # 0 = 不限；演员每天最多工作分钟数
     needs_setup_min: int = 15  # 仅器材：装卸耗时
     note: str = ""
 
     def available(self, start: datetime, end: datetime) -> bool:
+        if any(b.start < end and start < b.end for b in self.blackouts):
+            return False
         if not self.windows:
             return True
         return any(w.contains(start, end) for w in self.windows)
 
     def free_windows(self, day: date) -> list[tuple[datetime, datetime]]:
-        """某一天的可用区间（无档期记录则全天）。"""
+        """某一天的可用区间（无档期记录则全天），并扣除禁排时段。"""
         if not self.windows:
-            return [(datetime.combine(day, time(0, 0)), datetime.combine(day, time(23, 59)))]
-        out = []
-        for w in self.windows:
+            base = [(datetime.combine(day, time(0, 0)), datetime.combine(day, time(23, 59)))]
+        else:
+            base = []
+            for w in self.windows:
+                lo = datetime.combine(day, time(0, 0))
+                hi = datetime.combine(day, time(23, 59))
+                clipped = w.clip(lo, hi)
+                if clipped:
+                    base.append(clipped)
+        for b in self.blackouts:
             lo = datetime.combine(day, time(0, 0))
             hi = datetime.combine(day, time(23, 59))
-            clipped = w.clip(lo, hi)
-            if clipped:
-                out.append(clipped)
-        return sorted(out)
+            clipped = b.clip(lo, hi)
+            if not clipped:
+                continue
+            cut_lo, cut_hi = clipped
+            next_base = []
+            for lo, hi in base:
+                if cut_hi <= lo or hi <= cut_lo:
+                    next_base.append((lo, hi))
+                    continue
+                if lo < cut_lo:
+                    next_base.append((lo, cut_lo))
+                if cut_hi < hi:
+                    next_base.append((cut_hi, hi))
+            base = next_base
+        return sorted(base)
 
 
 @dataclass
@@ -146,6 +167,12 @@ class Preferences:
     max_major_per_day: int = 3        # 同一天不超过 N 项主要事务
     rest_days: list[str] = field(default_factory=list)
     preferred_hours: list[str] = field(default_factory=list)  # ["09:00-11:00"]
+    no_night_weekdays: list[int] = field(default_factory=list)  # 周一=0 ... 周日=6
+    no_shoot_weekdays: list[int] = field(default_factory=list)  # 全天不拍
+    no_shoot_dates: list[str] = field(default_factory=list)    # YYYY-MM-DD 全天禁拍
+    latest_wrap: str = ""                                     # HH:MM 最晚收工
+    max_work_minutes_per_day: int = 0                         # 0 表示不额外限制
+    max_consecutive_shoot_days: int = 0                       # 0 表示不限制
     travel_min: int = 20              # 默认转场时间
 
 

@@ -15,7 +15,16 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
-FILES = ("project.json", "resources.json", "preferences.json", "weather_cache.json")
+from . import db
+
+FILES = (
+    "project.json", "resources.json", "preferences.json", "weather_cache.json",
+    "agenda.json", "personal.json",
+    "project_memory.json", "agent_history.json", "pending_constraint.json", "undo_constraint.json",
+)
+OPTIONAL_STATE_FILES = (
+    "project_memory.json", "agent_history.json", "pending_constraint.json", "undo_constraint.json",
+)
 INDEX = "library.json"
 AUTOSAVE_ID = "_autosave"
 
@@ -49,6 +58,10 @@ class Library:
     def archive(self, data_dir: str | Path, name: str, autosave: bool = False) -> dict:
         data_dir = Path(data_dir)
         self.root.mkdir(parents=True, exist_ok=True)
+        try:
+            db.export_json(data_dir)
+        except Exception:
+            pass
         stamp = datetime.now().strftime("%m%d-%H%M%S")
         slug = re.sub(r"[^\w\u4e00-\u9fa5]+", "-", name).strip("-")[:24] or "项目"
         entry_id = AUTOSAVE_ID if autosave else f"{slug}-{stamp}"
@@ -60,6 +73,16 @@ class Library:
             src = data_dir / f
             if src.exists():
                 shutil.copy2(src, target / f)
+
+        # Output files (reference images, notes, ICS, exports) are project state
+        # too. Archive them so switching projects cannot show another project's
+        # references or generated notices.
+        out_src = data_dir.parent / "out"
+        out_dst = target / "out"
+        if out_dst.exists():
+            shutil.rmtree(out_dst)
+        if out_src.exists():
+            shutil.copytree(out_src, out_dst)
 
         counts = self._counts(target / "project.json")
         entry = {
@@ -76,16 +99,66 @@ class Library:
         self._write_index(others)
         return entry
 
+    def delete_entry(self, entry_id: str) -> bool:
+        if entry_id == AUTOSAVE_ID:
+            return False
+        target = self.root / entry_id
+        if target.exists():
+            shutil.rmtree(target)
+        entries = [e for e in self.entries() if e["id"] != entry_id]
+        self._write_index(entries)
+        return True
+
+    def rename_entry(self, entry_id: str, name: str) -> bool:
+        entries = self.entries()
+        entry = next((e for e in entries if e["id"] == entry_id), None)
+        if entry is None:
+            return False
+        name = name.strip()
+        if not name:
+            return False
+        entry["name"] = name
+        entry["title"] = name
+        proj_path = self.root / entry_id / "project.json"
+        if proj_path.exists():
+            try:
+                raw = json.loads(proj_path.read_text(encoding="utf-8"))
+                raw["title"] = name
+                proj_path.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
+            except Exception:
+                pass
+        self._write_index(entries)
+        return True
+
     def restore(self, entry_id: str, data_dir: str | Path) -> bool:
         source = self.root / entry_id
         if not source.exists():
             return False
         data_dir = Path(data_dir)
         data_dir.mkdir(parents=True, exist_ok=True)
+        # Never let project-specific agent state from the previous project leak
+        # into an older archive that did not save these optional files.
+        for name in OPTIONAL_STATE_FILES:
+            dst = data_dir / name
+            if not (source / name).exists() and dst.exists():
+                try:
+                    dst.unlink()
+                except OSError:
+                    pass
         for f in FILES:
             src = source / f
             if src.exists():
                 shutil.copy2(src, data_dir / f)
+        out_src = source / "out"
+        out_dst = data_dir.parent / "out"
+        if out_dst.exists():
+            shutil.rmtree(out_dst)
+        if out_src.exists():
+            shutil.copytree(out_src, out_dst)
+        try:
+            db.sync_all_from_json(data_dir, mirror=False)
+        except Exception:
+            pass
         return True
 
     @staticmethod

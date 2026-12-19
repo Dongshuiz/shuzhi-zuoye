@@ -20,6 +20,7 @@ from .models import (
     parse_date,
     parse_dt,
 )
+from . import db
 
 DATA_FILES = ("project.json", "resources.json", "preferences.json")
 
@@ -43,6 +44,7 @@ def load_resource(kind: str, raw: dict[str, Any]) -> Resource:
         kind=kind,
         name=raw.get("name", raw["id"]),
         windows=_windows(raw.get("windows")),
+        blackouts=_windows(raw.get("blackouts")),
         commute_min=int(raw.get("commute_min", defaults.get(kind, 0))),
         daily_max_min=int(raw.get("daily_max_min", 0)),
         needs_setup_min=int(raw.get("needs_setup_min", defaults.get(kind, 0))),
@@ -51,15 +53,12 @@ def load_resource(kind: str, raw: dict[str, Any]) -> Resource:
 
 
 def load_project(folder: str | Path) -> Project:
-    """从目录加载项目。缺文件时给出明确报错，而不是静默用空数据。"""
+    """从目录加载项目；运行数据以 SQLite 为主，首次/迁移时从 JSON 导入。"""
     base = Path(folder)
-    for name in DATA_FILES:
-        if not (base / name).exists():
-            raise FileNotFoundError(f"缺少数据文件：{base / name}")
-
-    proj = _read(base / "project.json")
-    res = _read(base / "resources.json")
-    pref_raw = _read(base / "preferences.json")
+    db.ensure_imported(base)
+    proj, res, pref_raw = db.load_project_dicts(base)
+    if not proj:
+        raise FileNotFoundError(f"缺少项目数据：{base}（project.json 或 {db.DB_NAME}）")
 
     scenes = [
         Scene(
@@ -112,6 +111,18 @@ def load_project(folder: str | Path) -> Project:
         max_major_per_day=int(pref_raw.get("max_major_per_day", 3)),
         rest_days=list(pref_raw.get("rest_days", [])),
         preferred_hours=list(pref_raw.get("preferred_hours", [])),
+        no_night_weekdays=[
+            int(x) for x in pref_raw.get("no_night_weekdays", [])
+            if str(x).isdigit() and 0 <= int(x) <= 6
+        ],
+        no_shoot_weekdays=[
+            int(x) for x in pref_raw.get("no_shoot_weekdays", [])
+            if str(x).isdigit() and 0 <= int(x) <= 6
+        ],
+        no_shoot_dates=list(pref_raw.get("no_shoot_dates", [])),
+        latest_wrap=str(pref_raw.get("latest_wrap", "") or ""),
+        max_work_minutes_per_day=int(pref_raw.get("max_work_minutes_per_day", 0) or 0),
+        max_consecutive_shoot_days=int(pref_raw.get("max_consecutive_shoot_days", 0) or 0),
         travel_min=int(pref_raw.get("travel_min", 20)),
     )
 

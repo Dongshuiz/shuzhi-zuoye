@@ -20,6 +20,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from . import db
+
 # 列名 → 字段（按优先级）
 COLUMN_ALIASES: dict[str, list[str]] = {
     "scene": ["场次", "场号", "场", "场景号", "场序"],
@@ -78,6 +80,7 @@ class ParseResult:
     mapping: dict[str, str] = field(default_factory=dict)     # 字段 → 原列名
     rows: list[dict[str, Any]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    resource_windows: list[dict[str, Any]] = field(default_factory=list)
 
     def summary(self) -> str:
         if self.kind == "shots":
@@ -367,7 +370,8 @@ def _backup(path: Path) -> None:
         shutil.copy2(path, path.with_suffix(path.suffix + ".bak"))
 
 
-def apply_shots(parsed: ParseResult, data_dir: Path, title: str = "") -> dict:
+def apply_shots(parsed: ParseResult, data_dir: Path, title: str = "",
+                resource_windows: list[dict] | None = None) -> dict:
     data_dir = Path(data_dir)
     project_path = data_dir / "project.json"
     resources_path = data_dir / "resources.json"
@@ -427,6 +431,23 @@ def apply_shots(parsed: ParseResult, data_dir: Path, title: str = "") -> dict:
             "must_day": "",
         })
 
+    for item in resource_windows or []:
+        kind_raw = str(item.get("kind") or "").strip()
+        kind = KIND_MAP.get(kind_raw, kind_raw)
+        name = str(item.get("name") or "").strip()
+        start = str(item.get("start") or "").strip()
+        end = str(item.get("end") or "").strip()
+        if kind not in ("location", "cast", "prop", "equipment") or not name or not start or not end:
+            continue
+        rid = ensure(name, kind)
+        key_name = {"location": "locations", "cast": "cast", "prop": "props", "equipment": "equipment"}[kind]
+        target = next((x for x in res.get(key_name, []) if x.get("id") == rid), None)
+        if target is None:
+            continue
+        windows = target.setdefault("windows", [])
+        if {"start": start, "end": end} not in windows:
+            windows.append({"start": start, "end": end})
+
     _backup(project_path)
     _backup(resources_path)
     proj["title"] = title or proj.get("title") or "未命名项目"
@@ -434,6 +455,7 @@ def apply_shots(parsed: ParseResult, data_dir: Path, title: str = "") -> dict:
     proj["shots"] = shots
     project_path.write_text(json.dumps(proj, ensure_ascii=False, indent=2), encoding="utf-8")
     resources_path.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+    db.sync_project_from_json(data_dir)
 
     return {"scenes": len(scenes), "shots": len(shots), "new_resources": len(id_of), "title": proj["title"]}
 
@@ -460,6 +482,7 @@ def apply_resources(parsed: ParseResult, data_dir: Path) -> dict:
 
     _backup(path)
     path.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+    db.sync_project_from_json(data_dir)
     return {"updated": updated}
 
 

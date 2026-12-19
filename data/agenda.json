@@ -1,0 +1,43 @@
+{
+  "items": [
+    {
+      "id": "ag-demo-1",
+      "title": "看景：城南老巷",
+      "date": "2026-11-25",
+      "start": "16:00",
+      "end": "17:00",
+      "category": "会议",
+      "priority": 2,
+      "location": "城南老巷",
+      "note": "与场地方确认拍摄时段和居民沟通",
+      "done": false,
+      "tags": ["看景"]
+    },
+    {
+      "id": "ag-demo-2",
+      "title": "导演组会",
+      "date": "2026-11-26",
+      "start": "18:00",
+      "end": "19:00",
+      "category": "会议",
+      "priority": 1,
+      "location": "线上",
+      "note": "和拍摄 2-1 重叠，用来演示冲突提示",
+      "done": false,
+      "tags": []
+    },
+    {
+      "id": "ag-demo-3",
+      "title": "审片：粗剪版",
+      "date": "2026-12-18",
+      "start": "19:00",
+      "end": "20:00",
+      "category": "审片",
+      "priority": 1,
+      "location": "剪辑室",
+      "note": "",
+      "done": false,
+      "tags": ["审片"]
+    }
+  ]
+}

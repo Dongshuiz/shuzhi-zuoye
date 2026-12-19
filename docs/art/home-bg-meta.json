@@ -1,0 +1,11 @@
+﻿{
+    "provider":  "volcengine-ark",
+    "model":  "doubao-seedream-5-5-261028",
+    "size":  "2560x1440",
+    "output":  [
+                   "home-bg-v1.jpg",
+                   "home-bg-v2.jpg"
+               ],
+    "reference":  "..\\..\\..\\UI风格探索\\六版\\shots\\06-citrus.png",
+    "price_note":  "5.5 方舟当前刊例：输入图约 0.05 元/张，输出图约 0.13 元/张"
+}

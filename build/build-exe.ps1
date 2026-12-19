@@ -27,12 +27,17 @@ if (-not (Test-Path (Join-Path $tools "PyInstaller"))) {
 
 $env:PYTHONPATH = $tools
 Write-Host "==> 开始打包"
-& $Python -m PyInstaller --noconfirm --clean --onefile --console --name ShotCall `
+& $Python -m PyInstaller --noconfirm --clean --onefile --windowed --name ShotCall `
     --runtime-tmpdir "." `
     --paths $root `
-    --add-data "$root\web;web" `
     --add-data "$root\data;data" `
-    --collect-submodules openpyxl `
+    --collect-submodules openpyxl --collect-submodules docx --collect-submodules lxml `
+    --collect-submodules pystray `
+    --hidden-import PIL.Image --hidden-import PIL.ImageDraw --hidden-import PIL.ImageFont `
+    --hidden-import PIL.ImageTk --hidden-import PIL.ImageOps `
+    --hidden-import tkinter --hidden-import tkinter.ttk --hidden-import tkinter.filedialog `
+    --hidden-import tkinter.messagebox --hidden-import tkinter.simpledialog --hidden-import tkinter.font `
+    --hidden-import sqlite3 `
     --distpath (Join-Path $root "dist") `
     --workpath (Join-Path $root "build\work") `
     --specpath (Join-Path $root "build") `

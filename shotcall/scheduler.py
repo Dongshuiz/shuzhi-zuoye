@@ -47,7 +47,15 @@ DAYLIGHT = {
 
 
 def _day_bounds(prefs: Preferences, day: date) -> tuple[datetime, datetime]:
-    return at(day, prefs.day_start), at(day, prefs.day_end)
+    end = at(day, prefs.day_end)
+    if prefs.latest_wrap:
+        try:
+            wrap = at(day, prefs.latest_wrap)
+            if wrap < end:
+                end = wrap
+        except Exception:
+            pass
+    return at(day, prefs.day_start), end
 
 
 def _lunch(prefs: Preferences, day: date) -> tuple[datetime, datetime]:
@@ -65,6 +73,12 @@ def _free_intervals(project: Project, shot: Shot, day: date) -> list[tuple[datet
     """该镜头在该天所有约束的交集区间。"""
     lo, hi = _day_bounds(project.prefs, day)
     intervals = [(lo, hi)]
+    if day.weekday() in project.prefs.no_shoot_weekdays:
+        return []
+    if day.isoformat() in project.prefs.no_shoot_dates:
+        return []
+    if shot.daylight == "night" and day.weekday() in project.prefs.no_night_weekdays:
+        return []
 
     dl = _daylight(day, shot.daylight)
     if dl:
@@ -140,10 +154,14 @@ def pack_day(project: Project, day: date, shots: list[Shot], weather_note: str =
     locations: list[str] = []
     failed: list[Shot] = []
     order = 0
+    work_minutes = 0
 
     for shot in _order_for_day(project, shots, day):
         duration = timedelta(minutes=shot.duration_min)
         placed = None
+        if prefs.max_work_minutes_per_day and work_minutes + shot.duration_min > prefs.max_work_minutes_per_day:
+            failed.append(shot)
+            continue
 
         start = cursor
         for _ in range(96):  # 15 分钟步进，最多一天
@@ -157,7 +175,7 @@ def pack_day(project: Project, day: date, shots: list[Shot], weather_note: str =
                 if dl and not (dl[0] <= start and end <= dl[1]):
                     start = dl[0] if start < dl[0] else start + timedelta(minutes=15)
                     continue
-            if end > at(day, prefs.day_end):
+            if end > _day_bounds(prefs, day)[1]:
                 break
             if _fits(project, shot, start, end):
                 over = any(
@@ -184,6 +202,7 @@ def pack_day(project: Project, day: date, shots: list[Shot], weather_note: str =
             cast_load[c] = cast_load.get(c, 0) + shot.duration_min
 
         order += 1
+        work_minutes += shot.duration_min
         plan.slots.append(
             Slot(
                 shot=shot,
@@ -320,10 +339,12 @@ def _search_assignment(
 
 
 def _minutes_budget(prefs: Preferences) -> int:
-    lo = at(date(2000, 1, 1), prefs.day_start)
-    hi = at(date(2000, 1, 1), prefs.day_end)
+    lo, hi = _day_bounds(prefs, date(2000, 1, 1))
     lunch = at(date(2000, 1, 1), prefs.lunch_end) - at(date(2000, 1, 1), prefs.lunch_start)
-    return int((hi - lo - lunch).total_seconds() // 60)
+    budget = max(0, int((hi - lo - lunch).total_seconds() // 60))
+    if prefs.max_work_minutes_per_day:
+        budget = min(budget, prefs.max_work_minutes_per_day)
+    return budget
 
 
 def _metrics(project: Project, schedule: Schedule) -> tuple:
@@ -499,8 +520,37 @@ def schedule(
         best = _improve(project, best, days)
     best.objective = _objective(project, best)
     best.unscheduled = _diagnose(project, best.unscheduled, days)
+    if project.prefs.max_consecutive_shoot_days:
+        best = _enforce_max_consecutive(project, best, project.prefs.max_consecutive_shoot_days)
+        best.objective = _objective(project, best)
     if weather:
         _apply_weather(project, best, weather)
+    return best
+
+
+def _enforce_max_consecutive(project: Project, best: Schedule, limit: int) -> Schedule:
+    """Hard rule: a run of shooting days may not exceed limit.
+
+    This is a post-pass. Shots on days beyond the run limit are removed from
+    the plan and explicitly reported as unscheduled, so the returned schedule
+    never silently violates the rule.
+    """
+    run = 0
+    changed = False
+    for day in best.days:
+        if not day.slots:
+            run = 0
+            continue
+        run += 1
+        if run <= limit:
+            continue
+        for slot in day.slots:
+            best.unscheduled.append((slot.shot, f"连续拍摄上限：最多连续 {limit} 天"))
+        day.slots = []
+        run = 0
+        changed = True
+    if changed:
+        best.objective["未排数"] = len(best.unscheduled)
     return best
 
 

@@ -25,6 +25,7 @@ API = "https://api.github.com"
 SKIP_DIRS = {
     ".git", "__pycache__", "out", "dist", "projects", "node_modules",
     ".pytest_cache", ".vscode", ".idea", "build/work", "build/tools", "agent",
+    "docs/art",
 }
 SKIP_NAMES = {"config.json", ".env", "Thumbs.db", ".DS_Store", "成果审查报告.md"}
 SKIP_SUFFIX = {".pyc", ".bak", ".log", ".exe"}

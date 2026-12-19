@@ -108,3 +108,55 @@ def load_weather(
 
 def days_of(start: date, n: int) -> list[date]:
     return [start + timedelta(days=i) for i in range(n)]
+
+
+def detect_location(timeout: float = 4.0) -> tuple[str, float, float] | None:
+    """Approximate the computer's location from its public IP.
+
+    This is intentionally best-effort: privacy-safe fallback is the project
+    location, and manual coordinates in config always override this.
+    """
+    urls = (
+        ("https://ipwho.is/?lang=zh-CN", "ipwho"),
+        ("https://ipinfo.io/json", "ipinfo"),
+    )
+    for url, kind in urls:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "ShotCall/1.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            if kind == "ipwho":
+                if data.get("success") is False:
+                    continue
+                lat, lon = data.get("latitude"), data.get("longitude")
+                city = data.get("city") or data.get("region") or ""
+            else:
+                loc = str(data.get("loc") or "")
+                if "," not in loc:
+                    continue
+                lat_s, lon_s = loc.split(",", 1)
+                lat, lon = float(lat_s), float(lon_s)
+                city = data.get("city") or data.get("region") or ""
+            if lat is None or lon is None:
+                continue
+            lat, lon = float(lat), float(lon)
+            if -90 <= lat <= 90 and -180 <= lon <= 180:
+                return str(city).strip(), lat, lon
+        except Exception:
+            continue
+    return None
+
+
+def save_weather_cache(cache_path: str | Path, weathers: dict[str, Weather], merge: bool = True) -> None:
+    """Write fetched weather into the local cache; keep older dates when merging."""
+    cache = Path(cache_path)
+    raw: dict[str, dict] = {}
+    if merge and cache.exists():
+        try:
+            raw = json.loads(cache.read_text(encoding="utf-8"))
+        except Exception:
+            raw = {}
+    for day, w in weathers.items():
+        raw[day] = {"code": w.code, "rain_prob": w.rain_prob, "temp_max": w.temp_max}
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
