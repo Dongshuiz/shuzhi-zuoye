@@ -211,7 +211,7 @@ def build_report() -> Path:
 
     heading(doc, "五、源码与视频")
     para(doc, "GitHub 仓库：https://github.com/Dongshuiz/shuzhi-zuoye （提交记录包含初始化、v1、v2、v3 四次提交）")
-    para(doc, "演示视频：3 分钟以内，从安装开始，包含主线流程和一个失败场景；视频链接：`【本人录制后填写】`。")
+    para(doc, "演示视频：72 秒，已由本人配音；视频链接：https://github.com/Dongshuiz/shuzhi-zuoye/blob/main/media/ShotCall-demo-final.mp4")
     para(doc, "演示视频详细脚本见 `docs/演示视频脚本.md`；录制时必须由本人出声讲解。")
 
     heading(doc, "六、工具说明")

@@ -1,6 +1,7 @@
 # ShotCall · 拍摄排程工作台
 
-源码仓库：https://github.com/Dongshuiz/shuzhi-zuoye
+源码仓库：https://github.com/Dongshuiz/shuzhi-zuoye  
+演示视频：https://github.com/Dongshuiz/shuzhi-zuoye/blob/main/media/ShotCall-demo-final.mp4
 
 面向独立短片剧组的 Windows 原生桌面应用：把分镜、场地/演员/道具/器材档期、个人事务和临时变化放进同一个本地工作台，用 CSP 校验拍摄计划，用智能体听懂自然语言并调用工具。
 
